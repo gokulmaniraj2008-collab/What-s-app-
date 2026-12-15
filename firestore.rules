@@ -1,0 +1,295 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    function isValidLanguage(lang) {
+      return lang in ['AUTO', 'ENGLISH', 'TAMIL', 'TANGLISH'];
+    }
+
+    function isValidUserProfile(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80 &&
+             data.email is string && data.email.size() <= 120 &&
+             (!('businessName' in data) || (data.businessName is string && data.businessName.size() <= 100)) &&
+             data.themeMode in ['SYSTEM', 'LIGHT', 'DARK'] &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidAiSettings(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             isValidLanguage(data.defaultLanguage) &&
+             data.systemPrompt is string && data.systemPrompt.size() <= 1500 &&
+             data.tone in ['PROFESSIONAL', 'FRIENDLY', 'CONCISE'] &&
+             data.useKnowledgeBase is bool &&
+             data.autoReplyEnabled is bool &&
+             data.maxReplySentences is int && data.maxReplySentences >= 1 && data.maxReplySentences <= 10 &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidIntegrationConfig(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.provider == 'WHATSAPP_CLOUD_API' &&
+             data.configured is bool &&
+             data.autoReplyEnabled is bool &&
+             data.phoneNumberId is string && data.phoneNumberId.size() <= 80 &&
+             data.businessAccountId is string && data.businessAccountId.size() <= 80 &&
+             data.webhookVerifyToken is string && data.webhookVerifyToken.size() <= 120 &&
+             (!('accessToken' in data) || (data.accessToken is string && data.accessToken.size() <= 512)) &&
+             data.status in ['NOT_CONFIGURED', 'CONNECTED', 'ERROR'] &&
+             data.statusMessage is string && data.statusMessage.size() <= 300 &&
+             (!('lastCheckedAt' in data) || isValidTimestamp(data.lastCheckedAt)) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidContact(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.name is string && data.name.size() >= 1 && data.name.size() <= 80 &&
+             data.phoneNumber is string && data.phoneNumber.size() <= 30 &&
+             isValidLanguage(data.preferredLanguage) &&
+             data.notes is string && data.notes.size() <= 500 &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidConversation(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+             data.channel in ['AI_CHAT', 'WHATSAPP'] &&
+             (!('contactId' in data) || (data.contactId is string && data.contactId.size() <= 128)) &&
+             (!('contactName' in data) || (data.contactName is string && data.contactName.size() <= 80)) &&
+             (!('contactPhone' in data) || (data.contactPhone is string && data.contactPhone.size() <= 30)) &&
+             isValidLanguage(data.language) &&
+             data.status in ['OPEN', 'UNANSWERED', 'RESOLVED'] &&
+             data.lastMessagePreview is string && data.lastMessagePreview.size() <= 300 &&
+             data.unreadCount is int && data.unreadCount >= 0 && data.unreadCount <= 10000 &&
+             data.aiResponseCount is int && data.aiResponseCount >= 0 && data.aiResponseCount <= 100000 &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidMessage(data, userId, conversationId) {
+      return data.userId is string && data.userId == userId &&
+             data.conversationId is string && data.conversationId == conversationId &&
+             data.sender in ['USER', 'AI', 'CONTACT', 'SYSTEM'] &&
+             data.content is string && data.content.size() >= 1 && data.content.size() <= 8000 &&
+             isValidLanguage(data.language) &&
+             data.deliveryStatus in ['LOCAL', 'SENT_WHATSAPP', 'RECEIVED_WHATSAPP', 'FAILED'] &&
+             (!('modelUsed' in data) || (data.modelUsed is string && data.modelUsed.size() <= 80)) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidKnowledgeEntry(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+             data.category is string && data.category.size() >= 1 && data.category.size() <= 60 &&
+             data.content is string && data.content.size() >= 1 && data.content.size() <= 4000 &&
+             data.enabled is bool &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidActivityLog(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.action is string && data.action.size() >= 1 && data.action.size() <= 80 &&
+             data.category in ['AI', 'WHATSAPP', 'AUTH', 'KNOWLEDGE', 'CONTACT', 'SYSTEM'] &&
+             data.detail is string && data.detail.size() >= 1 && data.detail.size() <= 400 &&
+             data.status in ['SUCCESS', 'WARNING', 'ERROR'] &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().keys().hasAll(['userId', 'displayName', 'email', 'themeMode', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'displayName', 'email', 'businessName', 'themeMode', 'createdAt', 'updatedAt']) &&
+                       isValidUserProfile(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       isValidUserProfile(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'email', 'businessName', 'themeMode', 'updatedAt']);
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      match /settings/{settingId} {
+        allow get: if isOwner(userId) && isValidId(settingId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(settingId) &&
+                         incoming().keys().hasAll(['userId', 'defaultLanguage', 'systemPrompt', 'tone', 'useKnowledgeBase', 'autoReplyEnabled', 'maxReplySentences', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'defaultLanguage', 'systemPrompt', 'tone', 'useKnowledgeBase', 'autoReplyEnabled', 'maxReplySentences', 'createdAt', 'updatedAt']) &&
+                         isValidAiSettings(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(settingId) &&
+                         isValidAiSettings(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['defaultLanguage', 'systemPrompt', 'tone', 'useKnowledgeBase', 'autoReplyEnabled', 'maxReplySentences', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(settingId);
+      }
+
+      match /integrations/{integrationId} {
+        allow get: if isOwner(userId) && isValidId(integrationId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(integrationId) &&
+                         incoming().keys().hasAll(['userId', 'provider', 'configured', 'autoReplyEnabled', 'phoneNumberId', 'businessAccountId', 'webhookVerifyToken', 'status', 'statusMessage', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'provider', 'configured', 'autoReplyEnabled', 'phoneNumberId', 'businessAccountId', 'webhookVerifyToken', 'accessToken', 'status', 'statusMessage', 'lastCheckedAt', 'createdAt', 'updatedAt']) &&
+                         isValidIntegrationConfig(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(integrationId) &&
+                         isValidIntegrationConfig(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().provider == existing().provider &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['configured', 'autoReplyEnabled', 'phoneNumberId', 'businessAccountId', 'webhookVerifyToken', 'accessToken', 'status', 'statusMessage', 'lastCheckedAt', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(integrationId);
+      }
+
+      match /contacts/{contactId} {
+        allow get: if isOwner(userId) && isValidId(contactId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(contactId) &&
+                         incoming().keys().hasAll(['userId', 'name', 'phoneNumber', 'preferredLanguage', 'notes', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'name', 'phoneNumber', 'preferredLanguage', 'notes', 'createdAt', 'updatedAt']) &&
+                         isValidContact(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(contactId) &&
+                         isValidContact(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['name', 'phoneNumber', 'preferredLanguage', 'notes', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(contactId);
+      }
+
+      match /conversations/{conversationId} {
+        allow get: if isOwner(userId) && isValidId(conversationId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(conversationId) &&
+                         incoming().keys().hasAll(['userId', 'title', 'channel', 'language', 'status', 'lastMessagePreview', 'unreadCount', 'aiResponseCount', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'title', 'channel', 'contactId', 'contactName', 'contactPhone', 'language', 'status', 'lastMessagePreview', 'unreadCount', 'aiResponseCount', 'createdAt', 'updatedAt']) &&
+                         isValidConversation(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(conversationId) &&
+                         isValidConversation(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().channel == existing().channel &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['title', 'contactId', 'contactName', 'contactPhone', 'language', 'status', 'lastMessagePreview', 'unreadCount', 'aiResponseCount', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(conversationId);
+
+        match /messages/{messageId} {
+          allow get: if isOwner(userId) && isValidId(conversationId) && isValidId(messageId);
+          allow list: if isOwner(userId);
+
+          allow create: if isOwner(userId) &&
+                           isValidId(conversationId) &&
+                           isValidId(messageId) &&
+                           incoming().keys().hasAll(['userId', 'conversationId', 'sender', 'content', 'language', 'deliveryStatus', 'createdAt', 'updatedAt']) &&
+                           incoming().keys().hasOnly(['userId', 'conversationId', 'sender', 'content', 'language', 'deliveryStatus', 'modelUsed', 'createdAt', 'updatedAt']) &&
+                           isValidMessage(incoming(), userId, conversationId) &&
+                           exists(/databases/$(database)/documents/users/$(userId)/conversations/$(conversationId));
+
+          allow update: if isOwner(userId) &&
+                           isValidId(conversationId) &&
+                           isValidId(messageId) &&
+                           isValidMessage(incoming(), userId, conversationId) &&
+                           incoming().userId == existing().userId &&
+                           incoming().conversationId == existing().conversationId &&
+                           incoming().sender == existing().sender &&
+                           incoming().createdAt == existing().createdAt &&
+                           incoming().diff(existing()).affectedKeys().hasOnly(['content', 'deliveryStatus', 'modelUsed', 'updatedAt']);
+
+          allow delete: if isOwner(userId) && isValidId(conversationId) && isValidId(messageId);
+        }
+      }
+
+      match /knowledge_base/{entryId} {
+        allow get: if isOwner(userId) && isValidId(entryId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(entryId) &&
+                         incoming().keys().hasAll(['userId', 'title', 'category', 'content', 'enabled', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'title', 'category', 'content', 'enabled', 'createdAt', 'updatedAt']) &&
+                         isValidKnowledgeEntry(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(entryId) &&
+                         isValidKnowledgeEntry(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['title', 'category', 'content', 'enabled', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(entryId);
+      }
+
+      match /activity_logs/{logId} {
+        allow get: if isOwner(userId) && isValidId(logId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(logId) &&
+                         incoming().keys().hasAll(['userId', 'action', 'category', 'detail', 'status', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'action', 'category', 'detail', 'status', 'createdAt', 'updatedAt']) &&
+                         isValidActivityLog(incoming(), userId);
+
+        allow update: if false;
+        allow delete: if isOwner(userId) && isValidId(logId);
+      }
+    }
+  }
+}

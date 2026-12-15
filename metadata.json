@@ -1,0 +1,6 @@
+{
+  "name": "Relay Desk",
+  "description": "Free AI-powered WhatsApp agent and Gemini assistant built with Jetpack Compose, Firebase AI Logic, and Cloud Firestore.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

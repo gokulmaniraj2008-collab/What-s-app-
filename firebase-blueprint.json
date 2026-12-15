@@ -1,0 +1,174 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated Relay Desk workspace owner profile.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID of the owner." },
+        "displayName": { "type": "string", "description": "Operator display name." },
+        "email": { "type": "string", "description": "Operator Google account email." },
+        "businessName": { "type": "string", "description": "Optional business or desk name." },
+        "themeMode": { "type": "string", "enum": ["SYSTEM", "LIGHT", "DARK"] },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp." }
+      },
+      "required": ["userId", "displayName", "email", "themeMode", "createdAt", "updatedAt"]
+    },
+    "AiSettings": {
+      "title": "AiSettings",
+      "description": "Gemini AI Logic assistant preferences for English, Tamil, and Tanglish.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "defaultLanguage": { "type": "string", "enum": ["AUTO", "ENGLISH", "TAMIL", "TANGLISH"] },
+        "systemPrompt": { "type": "string" },
+        "tone": { "type": "string", "enum": ["PROFESSIONAL", "FRIENDLY", "CONCISE"] },
+        "useKnowledgeBase": { "type": "boolean" },
+        "autoReplyEnabled": { "type": "boolean" },
+        "maxReplySentences": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "defaultLanguage", "systemPrompt", "tone", "useKnowledgeBase", "autoReplyEnabled", "maxReplySentences", "createdAt", "updatedAt"]
+    },
+    "IntegrationConfig": {
+      "title": "IntegrationConfig",
+      "description": "Official WhatsApp Business Cloud API configuration and status.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "provider": { "type": "string", "enum": ["WHATSAPP_CLOUD_API"] },
+        "configured": { "type": "boolean" },
+        "autoReplyEnabled": { "type": "boolean" },
+        "phoneNumberId": { "type": "string" },
+        "businessAccountId": { "type": "string" },
+        "webhookVerifyToken": { "type": "string" },
+        "accessToken": { "type": "string" },
+        "status": { "type": "string", "enum": ["NOT_CONFIGURED", "CONNECTED", "ERROR"] },
+        "statusMessage": { "type": "string" },
+        "lastCheckedAt": { "type": "string", "format": "date-time" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "provider", "configured", "autoReplyEnabled", "phoneNumberId", "businessAccountId", "webhookVerifyToken", "status", "statusMessage", "createdAt", "updatedAt"]
+    },
+    "Contact": {
+      "title": "Contact",
+      "description": "Customer or WhatsApp contact managed in Relay Desk.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "name": { "type": "string" },
+        "phoneNumber": { "type": "string" },
+        "preferredLanguage": { "type": "string", "enum": ["AUTO", "ENGLISH", "TAMIL", "TANGLISH"] },
+        "notes": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "name", "phoneNumber", "preferredLanguage", "notes", "createdAt", "updatedAt"]
+    },
+    "Conversation": {
+      "title": "Conversation",
+      "description": "AI Chat or WhatsApp conversation thread.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "channel": { "type": "string", "enum": ["AI_CHAT", "WHATSAPP"] },
+        "contactId": { "type": "string" },
+        "contactName": { "type": "string" },
+        "contactPhone": { "type": "string" },
+        "language": { "type": "string", "enum": ["AUTO", "ENGLISH", "TAMIL", "TANGLISH"] },
+        "status": { "type": "string", "enum": ["OPEN", "UNANSWERED", "RESOLVED"] },
+        "lastMessagePreview": { "type": "string" },
+        "unreadCount": { "type": "integer" },
+        "aiResponseCount": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "title", "channel", "language", "status", "lastMessagePreview", "unreadCount", "aiResponseCount", "createdAt", "updatedAt"]
+    },
+    "Message": {
+      "title": "Message",
+      "description": "Individual chat or WhatsApp message within a conversation.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "conversationId": { "type": "string" },
+        "sender": { "type": "string", "enum": ["USER", "AI", "CONTACT", "SYSTEM"] },
+        "content": { "type": "string" },
+        "language": { "type": "string", "enum": ["AUTO", "ENGLISH", "TAMIL", "TANGLISH"] },
+        "deliveryStatus": { "type": "string", "enum": ["LOCAL", "SENT_WHATSAPP", "RECEIVED_WHATSAPP", "FAILED"] },
+        "modelUsed": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "conversationId", "sender", "content", "language", "deliveryStatus", "createdAt", "updatedAt"]
+    },
+    "KnowledgeEntry": {
+      "title": "KnowledgeEntry",
+      "description": "Business FAQ or policy entry used to ground Gemini AI replies.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "category": { "type": "string" },
+        "content": { "type": "string" },
+        "enabled": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "title", "category", "content", "enabled", "createdAt", "updatedAt"]
+    },
+    "ActivityLog": {
+      "title": "ActivityLog",
+      "description": "Operational audit log for AI replies, WhatsApp API checks, and user changes.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "action": { "type": "string" },
+        "category": { "type": "string", "enum": ["AI", "WHATSAPP", "AUTH", "KNOWLEDGE", "CONTACT", "SYSTEM"] },
+        "detail": { "type": "string" },
+        "status": { "type": "string", "enum": ["SUCCESS", "WARNING", "ERROR"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "action", "category", "detail", "status", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user workspace profile owned by userId."
+    },
+    "/users/{userId}/settings/{settingId}": {
+      "schema": { "$ref": "#/entities/AiSettings" },
+      "description": "Per-user AI configuration document."
+    },
+    "/users/{userId}/integrations/{integrationId}": {
+      "schema": { "$ref": "#/entities/IntegrationConfig" },
+      "description": "Per-user WhatsApp Business Cloud API integration settings."
+    },
+    "/users/{userId}/contacts/{contactId}": {
+      "schema": { "$ref": "#/entities/Contact" },
+      "description": "Per-user contacts list."
+    },
+    "/users/{userId}/conversations/{conversationId}": {
+      "schema": { "$ref": "#/entities/Conversation" },
+      "description": "Per-user AI Chat and WhatsApp conversations."
+    },
+    "/users/{userId}/conversations/{conversationId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/Message" },
+      "description": "Messages belonging to a specific conversation."
+    },
+    "/users/{userId}/knowledge_base/{entryId}": {
+      "schema": { "$ref": "#/entities/KnowledgeEntry" },
+      "description": "Per-user knowledge base entries for AI grounding."
+    },
+    "/users/{userId}/activity_logs/{logId}": {
+      "schema": { "$ref": "#/entities/ActivityLog" },
+      "description": "Per-user operational activity logs."
+    }
+  }
+}
